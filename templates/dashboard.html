@@ -1,0 +1,84 @@
+<!-- templates/dashboard.html -->
+{% extends "base.html" %}
+{% block title %}Dashboard - Privacy Guardian{% endblock %}
+{% block content %}
+<h1 style="color: white; margin-bottom: 2rem; text-shadow: 0 2px 4px rgba(0,0,0,0.2);">
+    Welcome back, {{ session.username }}! 👋
+</h1>
+
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-number">{{ total_photos }}</div>
+        <div class="stat-label">Photos Uploaded</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-number">{{ total_matches }}</div>
+        <div class="stat-label">Matches Found</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-number">{{ pending_requests }}</div>
+        <div class="stat-label">Pending Requests</div>
+    </div>
+</div>
+
+<div class="card">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+        <h2 style="margin: 0;">Your Photos</h2>
+        <a href="{{ url_for('upload') }}" class="btn btn-primary">Upload New Photo</a>
+    </div>
+    
+    {% if photos %}
+    <div style="overflow-x: auto;">
+        <table>
+            <thead>
+                <tr>
+                    <th>Photo ID</th>
+                    <th>Uploaded Date</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for photo in photos %}
+                <tr>
+                    <td><strong>Photo #{{ photo.id }}</strong></td>
+                    <td>{{ photo.uploaded_at }}</td>
+                    <td>
+                        <a href="{{ url_for('search', photo_id=photo.id) }}" class="btn btn-primary" style="padding: 0.5rem 1rem; margin-right: 0.5rem;">Search</a>
+                        <a href="{{ url_for('matches', photo_id=photo.id) }}" class="btn btn-secondary" style="padding: 0.5rem 1rem;">View Matches</a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <div class="empty-state-icon">📸</div>
+        <p style="font-size: 1.1rem; margin-bottom: 1rem;">No photos uploaded yet</p>
+        <p style="margin-bottom: 1.5rem;">Upload your first photo to start protecting your privacy</p>
+        <a href="{{ url_for('upload') }}" class="btn btn-primary">Upload Photo</a>
+    </div>
+    {% endif %}
+</div>
+
+<div class="card">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+        <h2 style="margin: 0;">Recent Alerts</h2>
+        <a href="{{ url_for('alerts') }}" style="color: #667eea; text-decoration: none; font-weight: 500;">View All</a>
+    </div>
+    
+    {% if alerts %}
+        {% for alert in alerts %}
+        <div class="alert alert-{{ 'success' if alert.alert_type != 'error' else 'error' }}">
+            <strong>{{ alert.alert_type|title }}:</strong> {{ alert.message }}
+            <small style="float: right; opacity: 0.7;">{{ alert.created_at }}</small>
+        </div>
+        {% endfor %}
+    {% else %}
+        <div class="empty-state">
+            <div class="empty-state-icon">🔔</div>
+            <p>No alerts yet</p>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

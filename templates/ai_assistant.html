@@ -1,0 +1,330 @@
+<!-- templates/ai_assistant.html -->
+{% extends "base.html" %}
+{% block title %}AI Privacy Assistant – Privacy Guardian{% endblock %}
+
+{% block content %}
+<style>
+  /* ── Chat Container ─────────────────────────────────────── */
+  .chat-wrapper {
+    display: grid;
+    grid-template-columns: 1fr 340px;
+    gap: 1.5rem;
+    align-items: start;
+  }
+  @media (max-width: 900px) { .chat-wrapper { grid-template-columns: 1fr; } }
+
+  .chat-box {
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+    display: flex;
+    flex-direction: column;
+    height: 600px;
+  }
+  .chat-header {
+    padding: 1.25rem 1.5rem;
+    border-bottom: 1px solid #e5e7eb;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+  .chat-header h2 { margin: 0; font-size: 1.1rem; }
+  .status-dot {
+    width: 10px; height: 10px;
+    border-radius: 50%; background: #10b981;
+    box-shadow: 0 0 0 3px rgba(16,185,129,0.25);
+    flex-shrink: 0;
+  }
+
+  .messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .msg {
+    max-width: 82%;
+    padding: 0.85rem 1.1rem;
+    border-radius: 14px;
+    line-height: 1.55;
+    font-size: 0.95rem;
+  }
+  .msg-bot {
+    background: #f3f4f6;
+    color: #1f2937;
+    border-bottom-left-radius: 4px;
+    align-self: flex-start;
+  }
+  .msg-user {
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    color: white;
+    border-bottom-right-radius: 4px;
+    align-self: flex-end;
+  }
+  .msg-label {
+    font-size: 0.72rem;
+    opacity: 0.6;
+    margin-bottom: 0.2rem;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+  }
+
+  .typing-indicator span {
+    display: inline-block;
+    width: 7px; height: 7px;
+    background: #9ca3af;
+    border-radius: 50%;
+    margin: 0 2px;
+    animation: bounce 1.2s infinite;
+  }
+  .typing-indicator span:nth-child(2) { animation-delay: 0.2s; }
+  .typing-indicator span:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes bounce {
+    0%,60%,100% { transform: translateY(0); }
+    30%          { transform: translateY(-6px); }
+  }
+
+  .chat-input-area {
+    padding: 1rem 1.25rem;
+    border-top: 1px solid #e5e7eb;
+    display: flex;
+    gap: 0.6rem;
+  }
+  .chat-input-area input {
+    flex: 1;
+    padding: 0.65rem 1rem;
+    border: 1.5px solid #d1d5db;
+    border-radius: 25px;
+    font-size: 0.95rem;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .chat-input-area input:focus { border-color: #667eea; }
+  .send-btn {
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    color: white;
+    border: none;
+    border-radius: 50%;
+    width: 42px; height: 42px;
+    cursor: pointer;
+    font-size: 1.1rem;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+  .send-btn:hover { transform: scale(1.08); box-shadow: 0 4px 12px rgba(102,126,234,0.4); }
+  .send-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+  /* ── Sidebar ─────────────────────────────────────────────── */
+  .sidebar-card {
+    background: white;
+    border-radius: 12px;
+    padding: 1.5rem;
+    box-shadow: 0 5px 20px rgba(0,0,0,0.08);
+    margin-bottom: 1.25rem;
+  }
+  .sidebar-card h3 {
+    font-size: 0.95rem;
+    color: #374151;
+    margin-bottom: 1rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 2px solid #e5e7eb;
+  }
+  .suggestion-chip {
+    display: block;
+    width: 100%;
+    text-align: left;
+    background: #f9fafb;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    padding: 0.6rem 0.9rem;
+    font-size: 0.88rem;
+    color: #374151;
+    cursor: pointer;
+    margin-bottom: 0.5rem;
+    transition: all 0.15s;
+    line-height: 1.4;
+  }
+  .suggestion-chip:hover {
+    background: #ede9fe;
+    border-color: #667eea;
+    color: #4c1d95;
+  }
+  .ethics-badge {
+    background: #ecfdf5;
+    border: 1px solid #6ee7b7;
+    border-radius: 8px;
+    padding: 0.8rem;
+    font-size: 0.82rem;
+    color: #065f46;
+    line-height: 1.5;
+  }
+</style>
+
+<!-- Page heading -->
+<h1 style="color:white;margin-bottom:1.5rem;text-shadow:0 2px 4px rgba(0,0,0,0.2);">
+  🤖 AI Privacy Assistant
+</h1>
+
+<div class="chat-wrapper">
+
+  <!-- ── LEFT: Chat UI ───────────────────────────────────────── -->
+  <div class="chat-box">
+    <div class="chat-header">
+      <div class="status-dot"></div>
+      <div>
+        <h2>Privacy Guardian AI</h2>
+        <small style="color:#6b7280;font-size:0.8rem;">Ethical · Secure · Confidential</small>
+      </div>
+    </div>
+
+    <div class="messages" id="messages">
+      <!-- Welcome message -->
+      <div>
+        <div class="msg-label" style="color:#6b7280;">AI ASSISTANT</div>
+        <div class="msg msg-bot">
+          👋 Hello, <strong>{{ session.username }}</strong>! I'm your Privacy Guardian AI.<br><br>
+          I can help you understand your digital privacy rights, explain image risks,
+          and guide you through removal requests. What would you like to know?
+        </div>
+      </div>
+    </div>
+
+    <div class="chat-input-area">
+      <input type="text" id="chatInput" placeholder="Ask a privacy question…" maxlength="1000"
+             onkeydown="if(event.key==='Enter') sendMessage()"/>
+      <button class="send-btn" id="sendBtn" onclick="sendMessage()" title="Send">➤</button>
+    </div>
+  </div>
+
+  <!-- ── RIGHT: Sidebar ─────────────────────────────────────── -->
+  <div>
+    <div class="sidebar-card">
+      <h3>💡 Suggested Questions</h3>
+      <button class="suggestion-chip" onclick="useQuestion(this)">
+        What are my legal rights if my photo is used without consent?
+      </button>
+      <button class="suggestion-chip" onclick="useQuestion(this)">
+        How can I find out where my photos are being used online?
+      </button>
+      <button class="suggestion-chip" onclick="useQuestion(this)">
+        What is GDPR's Right to Erasure and how do I use it?
+      </button>
+      <button class="suggestion-chip" onclick="useQuestion(this)">
+        What should I include in a privacy removal request?
+      </button>
+      <button class="suggestion-chip" onclick="useQuestion(this)">
+        How can I protect my images from being misused in the future?
+      </button>
+    </div>
+
+    <div class="sidebar-card">
+      <h3>🔒 Privacy Commitment</h3>
+      <div class="ethics-badge">
+        ✅ This AI <strong>never</strong> identifies or recognises individuals.<br><br>
+        ✅ Your questions are processed securely and not linked to your identity.<br><br>
+        ✅ Powered by ethical AI principles aligned with GDPR &amp; CCPA.
+      </div>
+    </div>
+
+    <div class="sidebar-card">
+      <h3>🚀 Quick Actions</h3>
+      <a href="{{ url_for('upload') }}" class="btn btn-primary" style="display:block;text-align:center;margin-bottom:0.6rem;">
+        📸 Upload a Photo
+      </a>
+      <a href="{{ url_for('privacy_requests') }}" class="btn btn-secondary" style="display:block;text-align:center;">
+        📋 My Privacy Requests
+      </a>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const messagesEl = document.getElementById("messages");
+const inputEl    = document.getElementById("chatInput");
+const sendBtn    = document.getElementById("sendBtn");
+
+function scrollToBottom() {
+  messagesEl.scrollTop = messagesEl.scrollHeight;
+}
+
+function addMessage(text, isUser) {
+  const wrapper = document.createElement("div");
+  const label   = document.createElement("div");
+  label.className = "msg-label";
+  label.style.color = isUser ? "#764ba2" : "#6b7280";
+  label.style.textAlign = isUser ? "right" : "left";
+  label.textContent = isUser ? "YOU" : "AI ASSISTANT";
+
+  const bubble  = document.createElement("div");
+  bubble.className = "msg " + (isUser ? "msg-user" : "msg-bot");
+  bubble.innerHTML = text.replace(/\n/g, "<br>");
+
+  wrapper.appendChild(label);
+  wrapper.appendChild(bubble);
+  messagesEl.appendChild(wrapper);
+  scrollToBottom();
+  return bubble;
+}
+
+function addTypingIndicator() {
+  const wrapper = document.createElement("div");
+  const label   = document.createElement("div");
+  label.className = "msg-label";
+  label.style.color = "#6b7280";
+  label.textContent = "AI ASSISTANT";
+
+  const bubble = document.createElement("div");
+  bubble.className = "msg msg-bot typing-indicator";
+  bubble.id = "typing";
+  bubble.innerHTML = "<span></span><span></span><span></span>";
+
+  wrapper.appendChild(label);
+  wrapper.appendChild(bubble);
+  messagesEl.appendChild(wrapper);
+  scrollToBottom();
+  return wrapper;
+}
+
+async function sendMessage() {
+  const question = inputEl.value.trim();
+  if (!question) return;
+
+  inputEl.value = "";
+  sendBtn.disabled = true;
+
+  addMessage(question, true);
+  const typingWrapper = addTypingIndicator();
+
+  try {
+    const res  = await fetch("/ai/assistant", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ question }),
+    });
+    const data = await res.json();
+
+    typingWrapper.remove();
+    addMessage(data.response || "Sorry, I couldn't process that. Please try again.", false);
+  } catch {
+    typingWrapper.remove();
+    addMessage("⚠️ Connection error. Please check your internet and try again.", false);
+  } finally {
+    sendBtn.disabled = false;
+    inputEl.focus();
+  }
+}
+
+function useQuestion(btn) {
+  inputEl.value = btn.textContent.trim();
+  inputEl.focus();
+}
+
+scrollToBottom();
+</script>
+{% endblock %}

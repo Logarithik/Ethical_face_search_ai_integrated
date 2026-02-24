@@ -1,0 +1,351 @@
+<!-- templates/matches_ai.html -->
+{% extends "base.html" %}
+{% block title %}Matches – Privacy Guardian{% endblock %}
+
+{% block content %}
+<style>
+  /* ── AI panels ────────────────────────────────────────── */
+  .ai-panel {
+    background: #f0f4ff;
+    border: 1px solid #c7d2fe;
+    border-radius: 10px;
+    padding: 1.25rem;
+    margin-top: 0.75rem;
+    display: none;
+    animation: fadeSlide 0.25s ease;
+  }
+  @keyframes fadeSlide {
+    from { opacity: 0; transform: translateY(-6px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .ai-panel.visible { display: block; }
+
+  .risk-badge {
+    display: inline-block;
+    padding: 0.3rem 0.9rem;
+    border-radius: 20px;
+    font-weight: 700;
+    font-size: 0.9rem;
+    margin-bottom: 0.6rem;
+  }
+  .risk-high   { background: #fee2e2; color: #991b1b; }
+  .risk-medium { background: #fef3c7; color: #92400e; }
+  .risk-low    { background: #d1fae5; color: #065f46; }
+  .risk-unknown{ background: #f3f4f6; color: #374151; }
+
+  .removal-textarea {
+    width: 100%;
+    min-height: 220px;
+    padding: 0.85rem;
+    border: 1.5px solid #c7d2fe;
+    border-radius: 8px;
+    font-family: 'Courier New', monospace;
+    font-size: 0.88rem;
+    line-height: 1.6;
+    resize: vertical;
+    margin-top: 0.75rem;
+    margin-bottom: 0.75rem;
+  }
+  .removal-textarea:focus { outline: none; border-color: #667eea; }
+
+  .ai-btn {
+    padding: 0.5rem 1.1rem;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 0.88rem;
+    font-weight: 600;
+    transition: all 0.2s;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+  }
+  .ai-btn-primary {
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    color: white;
+  }
+  .ai-btn-primary:hover { opacity: 0.88; transform: translateY(-1px); }
+  .ai-btn-success { background: #10b981; color: white; }
+  .ai-btn-success:hover { background: #059669; }
+  .ai-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+  .spinner {
+    display: inline-block;
+    width: 14px; height: 14px;
+    border: 2px solid rgba(255,255,255,0.4);
+    border-top-color: white;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .copy-toast {
+    position: fixed; bottom: 1.5rem; right: 1.5rem;
+    background: #1f2937; color: white;
+    padding: 0.7rem 1.2rem;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    opacity: 0;
+    transition: opacity 0.3s;
+    pointer-events: none;
+    z-index: 9999;
+  }
+  .copy-toast.show { opacity: 1; }
+
+  .match-row-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; }
+</style>
+
+<div class="card">
+  <h2 style="margin-bottom:0.4rem;">🔍 Found Matches for Photo #{{ photo.id }}</h2>
+  <p style="color:#6b7280;margin-bottom:1.5rem;">Uploaded on {{ photo.uploaded_at }}</p>
+
+  {% if matches %}
+  <div style="background:#fef3c7;border:1px solid #fde68a;border-radius:8px;padding:1rem;margin-bottom:1.5rem;">
+    <strong>⚠️ {{ matches|length }} potential match(es) found.</strong>
+    Click <em>Explain Risk</em> or <em>Generate Removal Request</em> on any row to use AI-powered privacy tools.
+  </div>
+
+  <div style="overflow-x:auto;">
+    <table>
+      <thead>
+        <tr>
+          <th>Source URL</th>
+          <th style="text-align:center;">Similarity</th>
+          <th>Found</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for match in matches %}
+        <tr>
+          <!-- URL -->
+          <td>
+            <a href="{{ match.source_url }}" target="_blank" rel="noopener noreferrer"
+               style="color:#667eea;text-decoration:none;">
+              {{ match.source_url[:55] }}{% if match.source_url|length > 55 %}…{% endif %}
+            </a>
+          </td>
+
+          <!-- Similarity score badge -->
+          <td style="text-align:center;">
+            <span style="
+              padding:0.25rem 0.75rem;border-radius:20px;font-weight:600;
+              {% if match.similarity_score >= 90 %}background:#fee2e2;color:#991b1b;
+              {% elif match.similarity_score >= 75 %}background:#fef3c7;color:#92400e;
+              {% else %}background:#d1fae5;color:#065f46;{% endif %}
+            ">{{ match.similarity_score }}%</span>
+          </td>
+
+          <!-- Date -->
+          <td style="white-space:nowrap;font-size:0.9rem;">{{ match.found_at }}</td>
+
+          <!-- Action buttons -->
+          <td>
+            <div class="match-row-actions">
+              <!-- AI Risk Explain -->
+              <button class="ai-btn ai-btn-primary"
+                      id="risk-btn-{{ match.id }}"
+                      onclick="explainRisk({{ match.id }})">
+                🔍 Explain Risk
+              </button>
+
+              <!-- AI Removal Request -->
+              <button class="ai-btn ai-btn-primary"
+                      id="removal-btn-{{ match.id }}"
+                      onclick="generateRemoval({{ match.id }})">
+                ✉️ AI Removal Request
+              </button>
+
+              <!-- Traditional removal link -->
+              <a href="{{ url_for('request_removal', match_id=match.id) }}"
+                 class="ai-btn" style="background:#ef4444;color:white;text-decoration:none;">
+                🚫 Request Removal
+              </a>
+            </div>
+
+            <!-- ── AI Risk Panel ───────────────────────────── -->
+            <div class="ai-panel" id="risk-panel-{{ match.id }}">
+              <div id="risk-content-{{ match.id }}"></div>
+            </div>
+
+            <!-- ── AI Removal Request Panel ───────────────── -->
+            <div class="ai-panel" id="removal-panel-{{ match.id }}">
+              <div id="removal-content-{{ match.id }}"></div>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% else %}
+  <div class="empty-state">
+    <div class="empty-state-icon">🔎</div>
+    <p style="font-size:1.1rem;margin-bottom:1rem;">No matches found yet</p>
+    <a href="{{ url_for('search', photo_id=photo.id) }}" class="btn btn-primary">Run Search</a>
+  </div>
+  {% endif %}
+</div>
+
+<!-- Similarity legend -->
+<div class="card" style="padding:1rem 1.5rem;">
+  <strong>ℹ️ Similarity Score Guide</strong>
+  <span style="margin-left:1rem;">
+    <span style="background:#fee2e2;color:#991b1b;padding:0.15rem 0.6rem;border-radius:10px;font-size:0.85rem;">90–100% High</span>
+    <span style="background:#fef3c7;color:#92400e;padding:0.15rem 0.6rem;border-radius:10px;font-size:0.85rem;margin-left:0.4rem;">75–89% Medium</span>
+    <span style="background:#d1fae5;color:#065f46;padding:0.15rem 0.6rem;border-radius:10px;font-size:0.85rem;margin-left:0.4rem;">&lt;75% Low</span>
+  </span>
+</div>
+
+<div style="text-align:center;margin-top:1rem;">
+  <a href="{{ url_for('dashboard') }}" class="btn btn-secondary">← Back to Dashboard</a>
+</div>
+
+<!-- Copy toast -->
+<div class="copy-toast" id="copyToast">✅ Copied to clipboard!</div>
+
+<script>
+/* ── Utility ───────────────────────────────────────────── */
+function showToast(msg) {
+  const t = document.getElementById("copyToast");
+  t.textContent = msg;
+  t.classList.add("show");
+  setTimeout(() => t.classList.remove("show"), 2500);
+}
+
+function setLoading(btnId, loading) {
+  const btn = document.getElementById(btnId);
+  if (!btn) return;
+  btn.disabled = loading;
+  if (loading) {
+    btn._original = btn.innerHTML;
+    btn.innerHTML = '<span class="spinner"></span> Processing…';
+  } else {
+    btn.innerHTML = btn._original || btn.innerHTML;
+  }
+}
+
+/* ── Risk Explanation ──────────────────────────────────── */
+async function explainRisk(matchId) {
+  const panel   = document.getElementById(`risk-panel-${matchId}`);
+  const content = document.getElementById(`risk-content-${matchId}`);
+
+  // Toggle if already visible
+  if (panel.classList.contains("visible")) {
+    panel.classList.remove("visible");
+    return;
+  }
+
+  setLoading(`risk-btn-${matchId}`, true);
+
+  try {
+    const res  = await fetch("/ai/risk_explain", {
+      method:  "POST",
+      headers: { "Content-Type": "application/json" },
+      body:    JSON.stringify({ match_id: matchId }),
+    });
+    const data = await res.json();
+
+    if (!data.success) throw new Error(data.error || "Unknown error");
+
+    const lvl   = (data.risk_level || "Unknown").toLowerCase();
+    const cls   = lvl === "high" ? "risk-high" : lvl === "medium" ? "risk-medium" : lvl === "low" ? "risk-low" : "risk-unknown";
+    const icon  = lvl === "high" ? "🔴" : lvl === "medium" ? "🟡" : "🟢";
+
+    content.innerHTML = `
+      <div style="margin-bottom:0.5rem;">
+        <strong>🤖 AI Privacy Risk Analysis</strong>
+      </div>
+      <div class="risk-badge ${cls}">${icon} ${data.risk_level} Risk</div>
+      <p style="margin:0.5rem 0;font-size:0.93rem;line-height:1.55;">${data.explanation || ""}</p>
+      <div style="background:#e0e7ff;border-radius:6px;padding:0.6rem 0.9rem;font-size:0.88rem;">
+        <strong>💡 Recommended Action:</strong> ${data.suggested_action || ""}
+      </div>`;
+
+    panel.classList.add("visible");
+  } catch (err) {
+    content.innerHTML = `<p style="color:#991b1b;">⚠️ ${err.message}</p>`;
+    panel.classList.add("visible");
+  } finally {
+    setLoading(`risk-btn-${matchId}`, false);
+  }
+}
+
+/* ── Removal Request Generator ─────────────────────────── */
+async function generateRemoval(matchId) {
+  const panel   = document.getElementById(`removal-panel-${matchId}`);
+  const content = document.getElementById(`removal-content-${matchId}`);
+
+  if (panel.classList.contains("visible")) {
+    panel.classList.remove("visible");
+    return;
+  }
+
+  setLoading(`removal-btn-${matchId}`, true);
+  content.innerHTML = '<p style="color:#374151;">⏳ Generating professional removal request…</p>';
+  panel.classList.add("visible");
+
+  try {
+    const res  = await fetch("/ai/generate_removal", {
+      method:  "POST",
+      headers: { "Content-Type": "application/json" },
+      body:    JSON.stringify({ match_id: matchId }),
+    });
+    const data = await res.json();
+
+    if (!data.success) throw new Error(data.error || "Unknown error");
+
+    content.innerHTML = `
+      <div style="margin-bottom:0.75rem;">
+        <strong>✉️ AI-Generated Privacy Removal Request</strong>
+        <small style="color:#6b7280;display:block;margin-top:0.2rem;">
+          You can edit the text below before saving or copying.
+        </small>
+      </div>
+      <textarea class="removal-textarea" id="removal-text-${matchId}">${escapeHtml(data.removal_text)}</textarea>
+      <div style="display:flex;gap:0.6rem;flex-wrap:wrap;">
+        <button class="ai-btn ai-btn-success" onclick="saveRemoval(${matchId})">💾 Save Request</button>
+        <button class="ai-btn" style="background:#e5e7eb;color:#374151;"
+                onclick="copyRemoval(${matchId})">📋 Copy to Clipboard</button>
+        <button class="ai-btn" style="background:#e5e7eb;color:#374151;"
+                onclick="document.getElementById('removal-panel-${matchId}').classList.remove('visible')">
+          ✕ Close
+        </button>
+      </div>`;
+  } catch (err) {
+    content.innerHTML = `<p style="color:#991b1b;">⚠️ ${err.message}</p>`;
+  } finally {
+    setLoading(`removal-btn-${matchId}`, false);
+  }
+}
+
+async function saveRemoval(matchId) {
+  const text = document.getElementById(`removal-text-${matchId}`).value.trim();
+  if (!text) { showToast("⚠️ Nothing to save."); return; }
+
+  try {
+    const res  = await fetch("/ai/save_removal", {
+      method:  "POST",
+      headers: { "Content-Type": "application/json" },
+      body:    JSON.stringify({ match_id: matchId, removal_text: text }),
+    });
+    const data = await res.json();
+    showToast(data.success ? "✅ Removal request saved!" : "⚠️ " + (data.error || "Error saving."));
+  } catch {
+    showToast("⚠️ Connection error. Please try again.");
+  }
+}
+
+function copyRemoval(matchId) {
+  const el = document.getElementById(`removal-text-${matchId}`);
+  navigator.clipboard.writeText(el.value)
+    .then(() => showToast("✅ Copied to clipboard!"))
+    .catch(() => { el.select(); document.execCommand("copy"); showToast("✅ Copied!"); });
+}
+
+function escapeHtml(str) {
+  return str.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+</script>
+{% endblock %}

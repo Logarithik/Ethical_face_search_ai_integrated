@@ -1,0 +1,27 @@
+# ── Core Flask dependencies ───────────────────────────────────────────────────
+Flask==3.0.0
+Werkzeug==3.0.1
+
+# ── Image processing ──────────────────────────────────────────────────────────
+opencv-python==4.8.1.78
+opencv-contrib-python==4.8.1.78
+Pillow==10.1.0
+numpy==1.24.3
+
+# ── Environment variable management ──────────────────────────────────────────
+python-dotenv==1.0.1
+
+# ── LLM Provider SDKs (install the one matching your LLM_PROVIDER) ────────────
+# OpenAI  → LLM_PROVIDER=openai
+openai>=1.30.0
+
+# Google Gemini → LLM_PROVIDER=gemini
+# google-generativeai>=0.7.0
+
+# Anthropic Claude → LLM_PROVIDER=claude
+# anthropic>=0.28.0
+
+# ── LangChain (optional — for advanced prompt orchestration) ──────────────────
+# langchain>=0.2.0
+# langchain-openai>=0.1.0
+# langchain-google-genai>=1.0.0

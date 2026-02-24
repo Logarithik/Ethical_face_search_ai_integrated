@@ -1,0 +1,75 @@
+<!-- templates/privacy_requests.html -->
+{% extends "base.html" %}
+{% block title %}Privacy Requests - Privacy Guardian{% endblock %}
+{% block content %}
+<div class="card">
+    <h2 style="margin-bottom: 0.5rem;">Your Privacy Requests</h2>
+    <p style="color: #6b7280; margin-bottom: 1.5rem;">Track and manage all your removal requests</p>
+    
+    {% if requests %}
+    <div style="background: #d1fae5; border: 1px solid #a7f3d0; border-radius: 5px; padding: 1rem; margin-bottom: 1.5rem;">
+        <p style="color: #065f46; margin: 0;">
+            <strong>📊 Total Requests: {{ requests|length }}</strong>
+        </p>
+    </div>
+    
+    <div style="overflow-x: auto;">
+        <table>
+            <thead>
+                <tr>
+                    <th>Source URL</th>
+                    <th>Request Type</th>
+                    <th style="text-align: center;">Status</th>
+                    <th>Similarity</th>
+                    <th>Created Date</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for req in requests %}
+                <tr>
+                    <td>
+                        <a href="{{ req.source_url }}" target="_blank" rel="noopener noreferrer" style="color: #667eea; text-decoration: none;">
+                            {{ req.source_url[:40] }}{% if req.source_url|length > 40 %}...{% endif %}
+                        </a>
+                    </td>
+                    <td>
+                        <span style="text-transform: capitalize; font-weight: 500;">
+                            {{ req.request_type }}
+                        </span>
+                    </td>
+                    <td style="text-align: center;">
+                        <span class="badge badge-{{ req.status }}">
+                            {{ req.status|title }}
+                        </span>
+                    </td>
+                    <td>{{ req.similarity_score }}%</td>
+                    <td>{{ req.created_at }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    
+    <div style="margin-top: 2rem; padding: 1rem; background: #f0f9ff; border: 1px solid #bfdbfe; border-radius: 5px;">
+        <h4 style="color: #1e40af; margin-bottom: 0.5rem;">📌 Request Status Guide:</h4>
+        <div style="color: #1e40af; font-size: 0.9rem; line-height: 1.8;">
+            <p style="margin: 0.25rem 0;"><span class="badge badge-pending" style="margin-right: 0.5rem;">Pending</span> Request submitted, awaiting processing</p>
+            <p style="margin: 0.25rem 0;"><span class="badge badge-completed" style="margin-right: 0.5rem;">Completed</span> Successfully removed or processed</p>
+            <p style="margin: 0.25rem 0;"><span class="badge badge-rejected" style="margin-right: 0.5rem;">Rejected</span> Request declined by website</p>
+        </div>
+    </div>
+    
+    {% else %}
+    <div class="empty-state">
+        <div class="empty-state-icon">📋</div>
+        <p style="font-size: 1.1rem; margin-bottom: 1rem;">No privacy requests yet</p>
+        <p style="margin-bottom: 1.5rem;">Upload a photo and find matches to start requesting removals</p>
+        <a href="{{ url_for('upload') }}" class="btn btn-primary">Upload Photo</a>
+    </div>
+    {% endif %}
+</div>
+
+<div style="text-align: center; margin-top: 1rem;">
+    <a href="{{ url_for('dashboard') }}" class="btn btn-secondary">Back to Dashboard</a>
+</div>
+{% endblock %}

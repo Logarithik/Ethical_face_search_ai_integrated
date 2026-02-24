@@ -1,0 +1,56 @@
+<!-- templates/alerts.html -->
+{% extends "base.html" %}
+{% block title %}Alerts - Privacy Guardian{% endblock %}
+{% block content %}
+<div class="card">
+    <h2 style="margin-bottom: 0.5rem;">All Alerts</h2>
+    <p style="color: #6b7280; margin-bottom: 1.5rem;">View all your system notifications and activity alerts</p>
+    
+    {% if alerts %}
+    <div style="background: #d1fae5; border: 1px solid #a7f3d0; border-radius: 5px; padding: 1rem; margin-bottom: 1.5rem;">
+        <p style="color: #065f46; margin: 0;">
+            <strong>📊 Total Alerts: {{ alerts|length }}</strong>
+        </p>
+    </div>
+    
+    {% for alert in alerts %}
+    <div class="alert alert-{{ 'success' if alert.alert_type != 'error' else 'error' }}" style="position: relative;">
+        <div style="display: flex; justify-content: space-between; align-items: start;">
+            <div>
+                <strong style="text-transform: capitalize;">{{ alert.alert_type }}:</strong> 
+                {{ alert.message }}
+            </div>
+            <small style="opacity: 0.7; white-space: nowrap; margin-left: 1rem;">
+                {{ alert.created_at }}
+            </small>
+        </div>
+        {% if not alert.is_read %}
+        <span style="position: absolute; top: 0.5rem; right: 0.5rem; width: 8px; height: 8px; background: #ef4444; border-radius: 50%; display: inline-block;" title="Unread"></span>
+        {% endif %}
+    </div>
+    {% endfor %}
+    
+    <div style="margin-top: 2rem; padding: 1rem; background: #f0f9ff; border: 1px solid #bfdbfe; border-radius: 5px;">
+        <h4 style="color: #1e40af; margin-bottom: 0.5rem;">🔔 Alert Types:</h4>
+        <div style="color: #1e40af; font-size: 0.9rem; line-height: 1.8;">
+            <p style="margin: 0.25rem 0;"><strong>Upload:</strong> New photo uploaded successfully</p>
+            <p style="margin: 0.25rem 0;"><strong>Search:</strong> Search completed and matches found</p>
+            <p style="margin: 0.25rem 0;"><strong>Request:</strong> Privacy removal request submitted</p>
+            <p style="margin: 0.25rem 0;"><strong>Error:</strong> System errors or issues</p>
+        </div>
+    </div>
+    
+    {% else %}
+    <div class="empty-state">
+        <div class="empty-state-icon">🔔</div>
+        <p style="font-size: 1.1rem; margin-bottom: 1rem;">No alerts yet</p>
+        <p style="margin-bottom: 1.5rem;">Start using the system to receive notifications about your activity</p>
+        <a href="{{ url_for('dashboard') }}" class="btn btn-primary">Go to Dashboard</a>
+    </div>
+    {% endif %}
+</div>
+
+<div style="text-align: center; margin-top: 1rem;">
+    <a href="{{ url_for('dashboard') }}" class="btn btn-secondary">Back to Dashboard</a>
+</div>
+{% endblock %}

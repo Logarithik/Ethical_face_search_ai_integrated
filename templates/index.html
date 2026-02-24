@@ -1,0 +1,54 @@
+<!-- templates/index.html -->
+{% extends "base.html" %}
+{% block title %}Home - Privacy Guardian{% endblock %}
+{% block content %}
+<div class="card" style="text-align: center; padding: 4rem 2rem;">
+    <h1 style="font-size: 3rem; margin-bottom: 1rem; color: #667eea;">Protect Your Digital Privacy</h1>
+    <p style="font-size: 1.2rem; color: #6b7280; margin-bottom: 2rem; max-width: 800px; margin-left: auto; margin-right: auto;">
+        Take control of your online presence. Find where your photos appear across the internet and protect your privacy with our ethical face search system.
+    </p>
+    <div style="display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap;">
+        <a href="{{ url_for('register') }}" class="btn btn-primary" style="font-size: 1.1rem;">Get Started Free</a>
+        <a href="{{ url_for('login') }}" class="btn btn-secondary" style="font-size: 1.1rem;">Login</a>
+    </div>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 2rem; margin-top: 3rem;">
+    <div class="card">
+        <div style="font-size: 3rem; margin-bottom: 1rem;">🔍</div>
+        <h3 style="color: #667eea; margin-bottom: 1rem;">Find Your Photos</h3>
+        <p style="color: #6b7280; line-height: 1.6;">Upload your photo and discover where it appears across the internet. Our advanced face detection technology helps you track your digital footprint.</p>
+    </div>
+    <div class="card">
+        <div style="font-size: 3rem; margin-bottom: 1rem;">🛡️</div>
+        <h3 style="color: #667eea; margin-bottom: 1rem;">Privacy Protection</h3>
+        <p style="color: #6b7280; line-height: 1.6;">Request removal of your photos from websites and protect your identity. Take control of your personal data with our privacy request system.</p>
+    </div>
+    <div class="card">
+        <div style="font-size: 3rem; margin-bottom: 1rem;">🔔</div>
+        <h3 style="color: #667eea; margin-bottom: 1rem;">Real-time Alerts</h3>
+        <p style="color: #6b7280; line-height: 1.6;">Get notified when new matches are found or privacy actions are taken. Stay informed about your online presence at all times.</p>
+    </div>
+</div>
+
+<div class="card" style="margin-top: 3rem; background: linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%); border: 2px solid #667eea;">
+    <h2 style="color: #667eea; margin-bottom: 1rem; text-align: center;">How It Works</h2>
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 2rem; margin-top: 2rem;">
+        <div style="text-align: center;">
+            <div style="width: 60px; height: 60px; background: #667eea; color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; font-weight: bold; margin: 0 auto 1rem;">1</div>
+            <h4 style="margin-bottom: 0.5rem;">Upload Photo</h4>
+            <p style="color: #6b7280; font-size: 0.9rem;">Upload a clear photo of yourself</p>
+        </div>
+        <div style="text-align: center;">
+            <div style="width: 60px; height: 60px; background: #667eea; color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; font-weight: bold; margin: 0 auto 1rem;">2</div>
+            <h4 style="margin-bottom: 0.5rem;">Search & Detect</h4>
+            <p style="color: #6b7280; font-size: 0.9rem;">We search for matches online</p>
+        </div>
+        <div style="text-align: center;">
+            <div style="width: 60px; height: 60px; background: #667eea; color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; font-weight: bold; margin: 0 auto 1rem;">3</div>
+            <h4 style="margin-bottom: 0.5rem;">Take Action</h4>
+            <p style="color: #6b7280; font-size: 0.9rem;">Request removal from websites</p>
+        </div>
+    </div>
+</div>
+{% endblock %}
